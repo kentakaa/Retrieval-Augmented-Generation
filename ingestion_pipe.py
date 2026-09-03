@@ -106,10 +106,10 @@ def main():
     documents = load_document(docs_path)
 
     # Step 2: Split into chunks
-    #chunks = cr_chunki(documents)
+    chunks = cr_chunki(documents)
 
     # # Step 3: Create vector store
-    #vectorstore = create_embedding_create_vectorDB(chunks,persist_directory)
+    vectorstore = create_embedding_create_vectorDB(chunks,persist_directory)
     print("ready for queries")
 
 

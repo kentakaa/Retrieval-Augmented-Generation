@@ -2,3 +2,4 @@
 venv/
 pycache/
 *.pyc
+prj_stuff.txt
