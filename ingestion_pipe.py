@@ -1,4 +1,5 @@
 import os
+import time
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -18,7 +19,12 @@ def load_document(docs_path="docs"):
     if not os.path.exists(docs_path):
         raise FileNotFoundError("directory doesnt exist bruh")
 
-    loader = DirectoryLoader(path=docs_path, glob="*.txt", loader_cls=TextLoader)
+    loader = DirectoryLoader(
+        path=docs_path,
+        glob="*.txt",
+        loader_cls=TextLoader,
+        loader_kwargs={"encoding": "utf-8"},
+    )
 
     documents = loader.load()
 
@@ -44,12 +50,12 @@ def cr_chunki(document, chunk_s=1000, chunk_orlp=0):
     chunk = text_sp.split_documents(document)
 
     if chunk:
-        for i, chunk in enumerate(chunk[:5]):
+        for i, doc in enumerate(chunk[:3]):
             print(f"\n--- Chunk {i+1} ---")
-            print(f"Source: {chunk.metadata['source']}")
-            print(f"Length: {len(chunk.page_content)} characters")
+            print(f"Source: {doc.metadata['source']}")
+            print(f"Length: {len(doc.page_content)} characters")
             print("Content:")
-            print(chunk.page_content)
+            print(doc.page_content)
             print("-" * 50)
 
         if len(chunk) > 5:
@@ -61,58 +67,51 @@ def cr_chunki(document, chunk_s=1000, chunk_orlp=0):
 # creating vector and store it in vector db
 
 
-def cr_embedding_vcdv(chunk, persist_directory="db.chroma_db"):
-    print("creating embeddings and storing it in chroma db")
+def create_embedding_create_vectorDB(chunk, persist_directory="db/chroma_db"):
     embedding_model = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
-    vectorstore = Chroma.from_documents(
-        documents=chunk,
-        embedding=embedding_model,
+    docs_path = "docs"
+    batch_size = 20
+    vectorstore = None
+
+    if os.path.exists(persist_directory):
+        print("db directory exists")
+        return Chroma(
         persist_directory=persist_directory,
-        collection_metadata={"hnsw": "cosine"},
+        embedding_function=embedding_model
     )
-    print("store created")
-    print(f"Vector store created and saved to {persist_directory}")
+    
+    # Step 1: Load documents
+    documents = load_document(docs_path)
+    for i in range(0, len(chunk), batch_size):
+        batch = chunk[i : i + batch_size]
+        if vectorstore is None:
+            vectorstore = Chroma.from_documents(
+                documents=batch,
+                embedding=embedding_model,
+                persist_directory=persist_directory,
+                collection_metadata={"hnsw": "cosine"},
+            )
+        else:
+            vectorstore.add_documents(batch)
+        print(f"embedded batch {i//batch_size + 1}")
+        time.sleep(20)
+
     return vectorstore
 
 
 def main():
-
-    print("=== RAG Document Ingestion Pipeline ===\n")
-
-    # Define paths
+    persist_directory = "db/chroma_db"
     docs_path = "docs"
-    persistent_directory = "db/chroma_db"
 
-    # Check if vector store already exists
-    if os.path.exists(persistent_directory):
-        print("✅ Vector store already exists. No need to re-process documents.")
-
-        embedding_model = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-001"
-        )
-        vectorstore = Chroma(
-            persist_directory=persistent_directory,
-            embedding_function=embedding_model,
-            collection_metadata={"hnsw:space": "cosine"},
-        )
-        print(
-            f"Loaded existing vector store with {vectorstore._collection.count()} documents"
-        )
-        return vectorstore
-
-    print("Persistent directory does not exist. Initializing vector store...\n")
-
-    # Step 1: Load documents
     documents = load_document(docs_path)
 
     # Step 2: Split into chunks
-    chunks = cr_chunki(documents)
+    #chunks = cr_chunki(documents)
 
     # # Step 3: Create vector store
-    vectorstore = cr_embedding_vcdv(chunks, persistent_directory)
+    #vectorstore = create_embedding_create_vectorDB(chunks,persist_directory)
+    print("ready for queries")
 
-    print("\n✅ Ingestion complete! Your documents are now ready for RAG queries.")
-    return vectorstore
 
 
 if __name__ == "__main__":
