@@ -1,8 +1,7 @@
 import os
-import time
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_text_splitters import CharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from dotenv import load_dotenv
 
@@ -68,34 +67,22 @@ def cr_chunki(document, chunk_s=1000, chunk_orlp=0):
 
 
 def create_embedding_create_vectorDB(chunk, persist_directory="db/chroma_db"):
-    embedding_model = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
-    docs_path = "docs"
-    batch_size = 20
-    vectorstore = None
+    embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
     if os.path.exists(persist_directory):
         print("db directory exists")
         return Chroma(
-        persist_directory=persist_directory,
-        embedding_function=embedding_model
-    )
-    
-    # Step 1: Load documents
-    documents = load_document(docs_path)
-    for i in range(0, len(chunk), batch_size):
-        batch = chunk[i : i + batch_size]
-        if vectorstore is None:
-            vectorstore = Chroma.from_documents(
-                documents=batch,
-                embedding=embedding_model,
-                persist_directory=persist_directory,
-                collection_metadata={"hnsw": "cosine"},
-            )
-        else:
-            vectorstore.add_documents(batch)
-        print(f"embedded batch {i//batch_size + 1}")
-        time.sleep(20)
+            persist_directory=persist_directory,
+            embedding_function=embedding_model
+        )
 
+    vectorstore = Chroma.from_documents(
+        documents=chunk,
+        embedding=embedding_model,
+        persist_directory=persist_directory,
+        collection_metadata={"hnsw": "cosine"},
+    )
+    print("store created")
     return vectorstore
 
 
