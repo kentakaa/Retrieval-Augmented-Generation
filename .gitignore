@@ -3,3 +3,4 @@ venv/
 pycache/
 *.pyc
 prj_stuff.txt
+db/chroma_db
