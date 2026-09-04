@@ -45,7 +45,7 @@ Answer
 
 - Python
 - LangChain
-- Google Gemini Embeddings
+- Hugging face embedding model - all-MiniLM-L6-v2
 - ChromaDB
 - python-dotenv
 
@@ -72,7 +72,7 @@ Document Loader
     ↓
 Chunking
     ↓
-Gemini Embeddings
+Embeddings
     ↓
 ChromaDB
 ```
@@ -130,7 +130,7 @@ pip install -r requirements.txt
 ### Create a `.env` file:
 
 ```
-GOOGLE_API_KEY=your_api_key
+Add api token if you are using Cloud/hosted API model
 ```
 
 ### Run the ingestion pipeline:
