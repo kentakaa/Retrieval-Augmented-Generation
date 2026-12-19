@@ -1,146 +1,61 @@
-# Retrieval-Augmented Generation (RAG)
+# Retrieval-Augmented Generation
 
-A hands-on learning project built to understand **Retrieval-Augmented Generation (RAG)** from the ground up using Python and LangChain.
+An end-to-end RAG pipeline in Python, built stage by stage to understand how each part works instead of treating the system as a black box. It ingests text documents, embeds them, stores the vectors in ChromaDB, and answers questions using only the retrieved context.
 
-This repository is mainly for learning and experimentation. The goal is to understand each stage of a RAG system instead of treating it as a black box.
+## How it works
 
-## What is being built?
-
-The project follows the standard RAG flow:
-
-```text
-Documents
-    ↓
-Document Loading
-    ↓
-Text Chunking
-    ↓
-Embeddings
-    ↓
-ChromaDB
-    ↓
-Retrieval
-    ↓
-Relevant Context
-    ↓
-LLM
-    ↓
-Answer
+```
+Ingestion:   documents → loading → chunking → embeddings → ChromaDB
+Retrieval:   question → query embedding → similarity search → relevant chunks
+Generation:  question + retrieved chunks → LLM → grounded answer
 ```
 
-## Current Progress
+**Ingestion** (`ingestion_pipe.py`) loads `.txt` documents from `docs/`, splits them into chunks, generates embeddings with `all-MiniLM-L6-v2`, and stores them in ChromaDB.
 
-- Document loading
-- Document chunking
-- Embedding generation
-- ChromaDB vector storage
-- Ingestion pipeline
-- Initial retrieval pipeline
-- Similarity search
-- Context augmentation
-- LLM integration
-- Complete end-to-end RAG pipeline
+**Retrieval** (`retrieval_pipe.py`) embeds the user's question with the same model, runs similarity search against ChromaDB, and passes the most relevant chunks to the LLM as context, so the answer is grounded in the documents rather than the model's memory.
 
-## Tech Stack
+## Stack
 
-- Python
-- LangChain
-- Hugging face embedding model - all-MiniLM-L6-v2
-- ChromaDB
-- python-dotenv
+| Part | Choice |
+|---|---|
+| Language | Python |
+| Framework | LangChain |
+| Embeddings | Hugging Face `all-MiniLM-L6-v2` (runs locally) |
+| Vector store | ChromaDB |
+| Config | python-dotenv |
 
-## Project Structure
+## Project structure
 
 ```
 .
-├── docs/
-│   └── *.txt
-├── ingestion_pipe.py
-├── retrival_pipe.py
-├── .gitignore
+├── docs/               # source .txt documents
+├── ingestion_pipe.py   # load → chunk → embed → store
+├── retrieval_pipe.py   # query → search → answer
+├── requirements.txt
 └── README.md
 ```
 
-## Ingestion Pipeline
-
-The ingestion pipeline takes text documents, splits them into smaller chunks, generates embeddings for those chunks, and stores them in ChromaDB.
-
-```
-.txt files
-    ↓
-Document Loader
-    ↓
-Chunking
-    ↓
-Embeddings
-    ↓
-ChromaDB
-```
-
-## Retrieval Pipeline
-
-The retrieval stage takes a user's query and searches the vector database for the most relevant document chunks.
-
-```
-User Query
-    ↓
-Query Embedding
-    ↓
-Similarity Search
-    ↓
-Relevant Chunks
-    ↓
-Context
-
-These retrieved chunks will later be provided to an LLM to generate a grounded answer.
-```
-
-## Purpose
-
-This repository is being developed to understand:
-
-- How document ingestion works
-- How chunking affects retrieval
-- How embeddings represent text
-- How vector databases store and retrieve information
-- How semantic similarity search works
-- How retrieved context is passed to an LLM
-- How the complete RAG architecture fits together
-
 ## Setup
-
-### Create a virtual environment:
 
 ```bash
 python -m venv venv
-```
-
-### Activate it on Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-### Install dependencies:
-
-```bash
+venv\Scripts\activate        # Windows
 pip install -r requirements.txt
 ```
 
-### Create a `.env` file:
-
-```
-Add api token if you are using Cloud/hosted API model
-```
-
-### Run the ingestion pipeline:
+Create a `.env` file with your LLM API token if you use a hosted model, then:
 
 ```bash
-python ingestion_pipe.py
+python ingestion_pipe.py     # build the vector store
+python retrieval_pipe.py     # ask questions
 ```
+
+## What I learned building this
+
+- Chunk size directly changes retrieval quality: too large and the context gets noisy, too small and answers lose meaning.
+- Embeddings are just coordinates — semantic search works because similar meanings land near each other.
+- The LLM is the smallest part of RAG. Ingestion and retrieval decide whether the answer is right.
 
 ## Status
 
-This project is actively being developed as a RAG learning project. New components will be added incrementally as the system evolves.
-
-Built to understand RAG by implementing it step by step.
+Complete end-to-end pipeline: ingestion, retrieval, and LLM generation all working. Next: evaluating answer quality against a fixed question set instead of eyeballing results.
