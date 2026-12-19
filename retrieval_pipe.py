@@ -14,7 +14,7 @@ db = Chroma(
     collection_metadata={"hnsw:space": "cosine"},
 )
 # searching for relevant docs via query.
-query = "When was SpaceX founded"
+query = "When was SpaceX founded" 
 
 retriever = db.as_retriever(search_type="similarity", search_kwargs={"k": 5})
 rel_docs = retriever.invoke(query)
